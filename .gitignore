@@ -1,0 +1,35 @@
+# Скомпилированные бинарники
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go артефакты
+*.test
+*.out
+vendor/
+
+# Логи и временные файлы запусков
+runlogs/
+*.log
+
+# Результаты экспериментов (раздуваются быстро, держим отдельно при необходимости)
+# Если хочешь сохранять выбранные прогоны — закоммить их вручную.
+results.csv
+results_summary.json
+summary_*.json
+result_loadgen/*.csv
+result_loadgen/*.json
+!result_loadgen/.gitkeep
+
+# Python helpers
+__pycache__/
+*.pyc
+*.pptx.tmp
+
+# IDE
+.idea/
+.vscode/
+*.swp
