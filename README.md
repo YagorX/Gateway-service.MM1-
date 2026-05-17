@@ -73,9 +73,56 @@ delay = baseDelay × requestWeight × (1 + k × activeRequests) + jitter
 
 ### Что нужно
 
-- Go 1.24+
+- Go 1.24+ — только для сборки исходников. Если используются готовые .exe из `bin/` — Go не нужен.
 - Docker Desktop (для Prometheus + Grafana)
 - PowerShell (примеры команд под Windows; на Linux/Mac адаптировать пути)
+
+### Быстрый запуск (готовые .exe + скрипты)
+
+Если в репозитории уже лежит папка `bin/` с собранными бинарниками, можно
+запускать всё одной командой через готовые PowerShell-скрипты:
+
+```powershell
+# 1. Поднять Prometheus + Grafana
+docker compose up -d
+
+# 2. Запустить три backend в фоне
+.\start-backends.ps1
+
+# 3. Запустить gateway в нужном режиме (rr / mm1 / mm1plus)
+.\start-gateway.ps1 -Mode mm1plus
+
+# 4. Прогнать нагрузочный тест
+.\run-loadtest.ps1 -Rps 6 -Duration 30
+
+# 5. Когда всё закончили — остановить всё разом
+.\stop-all.ps1
+```
+
+PID'ы запущенных процессов сохраняются в `runlogs/backend_pids.json` и
+`runlogs/gateway_pid.json`, логи — в `runlogs/*.log`.
+
+### Сборка бинарников из исходников
+
+Если .exe нет (или были обновлены исходники), собрать всё разом:
+
+```powershell
+.\build.ps1
+```
+
+Скрипт соберёт `bin/backend.exe`, `bin/gateway.exe`, `bin/loadgen.exe` с
+флагами `-ldflags "-s -w"` (бинарники без отладочной информации, примерно
+~5-10 МБ каждый).
+
+Альтернативно вручную:
+
+```powershell
+go build -ldflags "-s -w" -o bin\backend.exe ./backend
+go build -ldflags "-s -w" -o bin\gateway.exe ./gateway
+go build -ldflags "-s -w" -o bin\loadgen.exe ./loadgen
+```
+
+### Ручной запуск (без скриптов)
 
 ### Шаг 1. Поднять Prometheus + Grafana
 
@@ -151,6 +198,22 @@ go run ./loadgen `
 После прогона создаются два файла:
 - `run1.csv` — каждый запрос: тип, статус, latency, выбранный backend
 - `run1_summary.json` — агрегаты: throughput, mean, p95, p99, error rate, распределение по backend
+
+### Параметры скриптов
+
+```powershell
+# start-gateway.ps1
+.\start-gateway.ps1 -Mode rr               # round robin
+.\start-gateway.ps1 -Mode mm1              # классический критерий W = 1/(μ-λ)
+.\start-gateway.ps1 -Mode mm1plus          # M/M/1 + штрафы (по умолчанию)
+.\start-gateway.ps1 -Mode mm1plus -Port 9000
+
+# run-loadtest.ps1
+.\run-loadtest.ps1                                          # 6 rps, 20 сек
+.\run-loadtest.ps1 -Rps 10 -Duration 60                     # своя нагрузка
+.\run-loadtest.ps1 -Rps 6 -Duration 30 -Out demo_mm1.csv    # своё имя файла
+.\run-loadtest.ps1 -Mix "light=70,medium=20,heavy=10"       # свой микс
+```
 
 ## Что смотреть в Grafana
 
